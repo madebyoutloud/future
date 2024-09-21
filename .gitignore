@@ -1,0 +1,11 @@
+node_modules
+coverage
+dist
+.vscode/
+tmp/*
+
+.DS_STORE
+.idea
+*.log
+
+!.gitkeep

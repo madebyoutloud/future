@@ -1,0 +1,15 @@
+{
+  "gitlab": {
+    "release": true,
+    "releaseName": "v${version}"
+  },
+  "git": {
+    "tagName": "v${version}",
+    "commitMessage": "v${version}",
+    "tagAnnotation": "v${version}",
+    "requireCleanWorkingDir": false
+  },
+  "npm": {
+    "publish": false
+  }
+}
