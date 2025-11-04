@@ -1,4 +1,4 @@
-import { defineConfig } from 'tsup'
+import { defineConfig } from 'tsdown'
 
 export default defineConfig({
   entry: ['src/index.ts'],
@@ -7,6 +7,7 @@ export default defineConfig({
   outDir: './dist',
   format: ['esm'],
   dts: true,
+  platform: 'neutral',
   target: 'es2022',
   tsconfig: 'tsconfig.build.json',
 })

@@ -1,8 +1,6 @@
 {
   "compilerOptions": {
-    "rootDir": "./",
-
-    "target": "ES2022",
+    "target": "esnext",
     "lib": ["ESNext"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
@@ -10,8 +8,8 @@
 
     "declaration": true,
     "resolveJsonModule": true,
-    "allowJs": true,
     "esModuleInterop": true,
+    "verbatimModuleSyntax": true,
     "forceConsistentCasingInFileNames": true,
 
     "skipLibCheck": true,

@@ -1,3 +1,6 @@
-# outloud/promise
+# @outloud/future
 
-Inspired by [real-cancellable-promise](https://github.com/srmagura/real-cancellable-promise).
+Inspired by:
+- https://github.com/srmagura/real-cancellable-promise
+- https://github.com/alkemics/CancelablePromise
+- https://valencik.com/blog/extending-promise/

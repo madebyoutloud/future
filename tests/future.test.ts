@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Future } from '../src/future.js'
+import { TimeoutError } from '../src/errors.js'
 
 function wait(ms: number) {
   return new Future((resolve) => setTimeout(resolve, ms))
@@ -21,19 +22,26 @@ describe('Future', () => {
     const value = 'Hello World'
     const promise = new Future((resolve) => resolve(value))
 
-    expect(promise).instanceOf(Promise)
-    expect(Future.isCancellable(promise)).toBe(true)
+    expect(promise)
+      .instanceOf(Promise)
+    expect(Future.isCancellable(promise))
+      .toBe(true)
     expect(promise).resolves.toBe(value)
   })
 
   it('returns future', async () => {
-    expect(Future.resolve()).instanceOf(Future)
+    expect(Future.resolve())
+      .instanceOf(Future)
+    expect(Future.try(() => 1))
+      .toBeInstanceOf(Future)
 
     const reject = Future.reject()
-    expect(reject).instanceOf(Future)
+    expect(reject)
+      .instanceOf(Future)
     expect(reject).rejects.toBeUndefined()
 
-    expect(Future.race([Future.resolve(1)])).toBeInstanceOf(Future)
+    expect(Future.race([Future.resolve(1)]))
+      .toBeInstanceOf(Future)
   })
 
   it('cancels promise', async () => {
@@ -80,7 +88,8 @@ describe('Future', () => {
 
   it('maps future', async () => {
     const input = [1, 2, 3]
-    const promise = Future.resolve(input).map(String)
+    const promise = Future.resolve(input)
+      .map(String)
 
     expect(promise).resolves.toEqual(input.map(String))
   })
@@ -88,25 +97,30 @@ describe('Future', () => {
   it('filters future', async () => {
     const input = [1, 2, 3]
     const filter = 1
-    const promise = Future.resolve(input).filter((value) => value === filter)
+    const promise = Future.resolve(input)
+      .filter((value) => value === filter)
 
-    expect(promise).resolves.toEqual([filter])
+    expect(promise).resolves.toEqual(input.filter((value) => value === filter))
   })
 
   it('loops future', async () => {
     const input = [1, 2, 3]
     const callback = vi.fn()
 
-    await Future.resolve(input).forEach(callback)
+    await Future.resolve(input)
+      .forEach(callback)
 
-    expect(callback).toBeCalledTimes(input.length)
+    expect(callback)
+      .toBeCalledTimes(input.length)
   })
 
   it('timeouts future', async () => {
-    const timeout = new Future((resolve) => setTimeout(resolve, 200)).timeout(100)
-    const resolves = new Future((resolve) => setTimeout(resolve, 100)).timeout(200)
+    const timeout = new Future((resolve) => setTimeout(resolve, 200))
+      .timeout(100)
+    const resolves = new Future((resolve) => setTimeout(resolve, 100))
+      .timeout(200)
 
-    expect(timeout).rejects.toThrow()
+    expect(timeout).rejects.toThrow(TimeoutError)
     expect(resolves).resolves.toBeUndefined()
   })
 })

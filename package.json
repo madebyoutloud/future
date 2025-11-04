@@ -1,5 +1,5 @@
 {
-  "name": "@outloud/promise",
+  "name": "@outloud/future",
   "type": "module",
   "version": "1.0.0",
   "description": "",
@@ -9,8 +9,14 @@
   "files": [
     "dist"
   ],
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "source": "./src/index.ts",
   "exports": {
-    ".": "./dist/index.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "imports": {
     "~/*": "./src/*.js"
@@ -18,19 +24,19 @@
   "scripts": {
     "dev": "vitest dev",
     "test": "vitest run",
-    "build": "tsup-node --config .config/tsup.ts",
+    "build": "tsdown",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
     "prepack": "pnpm build",
-    "release": "release-it -c .config/release-it.json"
+    "release": "release-it"
   },
   "devDependencies": {
-    "@outloud/eslint-config-typescript": "^1.1.2",
-    "@types/node": "^20.12.7",
-    "eslint": "^9.2.0",
+    "@outloud/eslint-config": "^2.0.7",
+    "@types/node": "^24.10.0",
+    "eslint": "^9.39.1",
     "release-it": "^17.2.0",
-    "tsup": "^8.0.2",
-    "typescript": "^5.4.5",
+    "tsdown": "^0.15.12",
+    "typescript": "~5.8",
     "vite-tsconfig-paths": "^4.3.2",
     "vitest": "^1.5.0"
   }

@@ -1,11 +1,16 @@
-export class Timeout extends Error {
+export class TimeoutError extends Error {
   constructor(message = 'Promise timeout.') {
     super(message)
   }
 }
 
-export class Cancellation extends Error {
-  constructor(message = 'Promise canceled.') {
+export class CancellationError extends Error {
+  constructor(message = 'Promise cancelled.') {
     super(message)
   }
+}
+
+export const errors = {
+  TimeoutError,
+  CancellationError,
 }

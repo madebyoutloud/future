@@ -1,16 +1,7 @@
-import { Timeout } from './errors.js'
+import { TimeoutError } from './errors.js'
+import type { Canceler, Executor, MaybePromise, PromiseWithCancel } from './types.js'
 
-type Canceler = (reason?: any) => void
-type MaybePromise<T> = T | PromiseLike<T>
-type Executor<T> = (
-  resolve: (value: MaybePromise<T>) => void,
-  reject: (reason?: any) => void
-
-) => Canceler | any
-
-export type PromiseWithCancel<T> = PromiseLike<T> & { cancel(): void }
-
-interface FutureWithResolvers<T> {
+export interface FutureWithResolvers<T> {
   promise: Future<T>
   resolve: (value: MaybePromise<T>) => void
   reject: (reason?: any) => void
@@ -37,7 +28,11 @@ export interface FutureConstructor extends PromiseConstructor {
   any<T extends readonly unknown[] | []>(values: T): Future<Awaited<T[number]>>
   any<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>>
 
+  // es2024
   withResolvers<T>(): FutureWithResolvers<T>
+
+  // exnext
+  try<T, U extends unknown[]>(callbackFn: (...args: U) => MaybePromise<T>, ...args: U): Future<Awaited<T>>
 
   // Future
   isCancellable<T>(value: unknown): value is PromiseWithCancel<T>
@@ -132,7 +127,7 @@ class Future<T> extends Promise<T> {
         throw new TypeError('Value is not an array')
       }
 
-      return Promise.all(value.map(callback))
+      return Future.all(value.map(callback))
     })
   }
 
@@ -167,20 +162,20 @@ class Future<T> extends Promise<T> {
   timeout(ms: number): Future<T> {
     let timer: ReturnType<typeof setTimeout> | undefined
     // eslint-disable-next-line @typescript-eslint/no-this-alias
-    let promise: Future<T> = this
+    let self: Future<T> = this
 
     if (this.canceler) {
       timer = setTimeout(this.cancel.bind(this), ms)
     } else {
-      promise = (Future as FutureConstructor).race([
+      self = Future.race([
         this,
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Timeout()), ms)
+          timer = setTimeout(() => reject(new TimeoutError()), ms)
         }),
       ])
     }
 
-    return promise.finally(() => clearTimeout(timer))
+    return self.finally(() => clearTimeout(timer))
   }
 
   // static get [Symbol.species]() {
@@ -195,46 +190,40 @@ class Future<T> extends Promise<T> {
     )
   }
 
+  private static makeCanceler(value: unknown) {
+    return function cancel() {
+      if (!Array.isArray(value)) {
+        Future.isCancellable(value) && value.cancel()
+        return
+      }
+
+      for (const item of value) {
+        Future.isCancellable(item) && item.cancel()
+      }
+    }
+  }
+
   static withCancel<T extends Promise<any>>(value: T, canceler?: Canceler): Future<Awaited<T>> {
     return new Future(value.then.bind(value), canceler)
   }
 
-  // static all(values: readonly unknown[]): Future<unknown> {
-  //   return new Future(Promise.all(values), () => {
-  //     for (const value of values) {
-  //       if (isPromiseWithCancel(value)) {value.cancel();}
-  //     }
-  //   })
-  // }
+  static all<T>(values: Iterable<T | PromiseLike<T>>): Future<Awaited<T>[]> {
+    return Future.withCancel(Promise.all(values), Future.makeCanceler(values))
+  }
 
-  // static allSettled(values: unknown[]): Future<unknown> {
-  //   const cancel = (): void => {
-  //     for (const value of values) {
-  //       if (isPromiseWithCancel(value)) {
-  //         value.cancel()
-  //       }
-  //     }
-  //   }
+  static allSettled<T>(values: Iterable<T | PromiseLike<T>>): Future<PromiseSettledResult<Awaited<T>>[]> {
+    return Future.withCancel(Promise.allSettled(values), Future.makeCanceler(values))
+  }
 
-  //   return new Future(Promise.allSettled(values), cancel)
-  // }
+  static race<T>(values: Iterable<T | PromiseLike<T>>): Future<Awaited<T>> {
+    return Future.withCancel(Promise.race(values), Future.makeCanceler(values))
+  }
 
-  // static race<T extends readonly unknown[] | []>(
-  //   values: T,
-  // ): Future<Awaited<T[number]>> {
-  //   const cancel = (): void => {
-  //     for (const value of values) {
-  //       if (isPromiseWithCancel(value)) {
-  //         value.cancel()
-  //       }
-  //     }
-  //   }
-
-  //   return new Future(Promise.race(values), cancel)
-  // }
+  static any<T>(values: Iterable<T | PromiseLike<T>>): Future<Awaited<T>> {
+    return Future.withCancel(Promise.any(values), Future.makeCanceler(values))
+  }
 }
 
-const FutureConstructor: FutureConstructor = Future as any
+const FutureConstructor: FutureConstructor = Future as any as FutureConstructor
 
 export { FutureConstructor as Future }
-export { FutureConstructor as Promise }
