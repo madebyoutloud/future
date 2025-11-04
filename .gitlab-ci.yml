@@ -5,7 +5,7 @@ publish:library:
   stage: publish
   rules:
     - if: $CI_COMMIT_TAG
-  image: node:20-alpine
+  image: node:24-alpine
   resource_group: library
   variables:
     SCOPE: outloud
