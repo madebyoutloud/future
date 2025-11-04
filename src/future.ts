@@ -7,39 +7,7 @@ export interface FutureWithResolvers<T> {
   reject: (reason?: any) => void
 }
 
-export interface FutureConstructor extends PromiseConstructor {
-  new<T>(executor: (resolve: (value: MaybePromise<T>) => void, reject: (reason?: any) => void) => void): Future<T>
-
-  resolve(): Future<void>
-  resolve<T>(value: MaybePromise<T>): Future<Awaited<T>>
-  reject<T = never>(reason?: any): Future<T>
-
-  all<T extends readonly unknown[] | []>(values: T): Future<{ -readonly [P in keyof T]: Awaited<T[P]>; }>
-  all<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>[]>
-
-  race<T extends readonly unknown[] | []>(values: T): Future<Awaited<T[number]>>
-  race<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>>
-
-  allSettled<T extends readonly unknown[] | []>(values: T): Future<{
-    -readonly [P in keyof T]: PromiseSettledResult<Awaited<T[P]>>;
-  }>
-  allSettled<T>(values: Iterable<MaybePromise<T>>): Future<PromiseSettledResult<Awaited<T>>[]>
-
-  any<T extends readonly unknown[] | []>(values: T): Future<Awaited<T[number]>>
-  any<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>>
-
-  // es2024
-  withResolvers<T>(): FutureWithResolvers<T>
-
-  // exnext
-  try<T, U extends unknown[]>(callbackFn: (...args: U) => MaybePromise<T>, ...args: U): Future<Awaited<T>>
-
-  // Future
-  isCancellable<T>(value: unknown): value is PromiseWithCancel<T>
-  withCancel<T>(value: PromiseLike<T>, canceler?: Canceler): Future<Awaited<T>>
-}
-
-interface Future<T> {
+export interface Future<T> {
   finally(onfinally?: (() => void) | undefined | null): Future<T>
   catch<TResult = never>(
     onrejected?: ((reason: any) => MaybePromise<TResult>) | undefined | null
@@ -47,7 +15,7 @@ interface Future<T> {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
-class Future<T> extends Promise<T> {
+export class Future<T> extends Promise<T> {
   readonly [Symbol.toStringTag] = 'Future'
   private canceler?: Canceler
 
@@ -179,7 +147,7 @@ class Future<T> extends Promise<T> {
   }
 
   // static get [Symbol.species]() {
-  //   return Promise
+  //   return Future
   // }
 
   static isCancellable<T>(value: unknown): value is PromiseWithCancel<T> {
@@ -207,23 +175,50 @@ class Future<T> extends Promise<T> {
     return new Future(value.then.bind(value), canceler)
   }
 
-  static all<T>(values: Iterable<T | PromiseLike<T>>): Future<Awaited<T>[]> {
+  // overrides
+  static resolve(): Future<void>
+  static resolve<T>(value: MaybePromise<T>): Future<Awaited<T>>
+  static resolve<T>(value?: MaybePromise<T>): Future<Awaited<T>> {
+    return super.resolve(value) as Future<Awaited<T>>
+  }
+
+  static reject<T = never>(reason?: any): Future<T> {
+    return super.reject(reason) as Future<T>
+  }
+
+  static all<T extends readonly unknown[] | []>(values: T): Future<{ -readonly [P in keyof T]: Awaited<T[P]>; }>
+  static all<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>[]>
+  static all<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>[]> {
     return Future.withCancel(Promise.all(values), Future.makeCanceler(values))
   }
 
-  static allSettled<T>(values: Iterable<T | PromiseLike<T>>): Future<PromiseSettledResult<Awaited<T>>[]> {
+  static allSettled<T extends readonly unknown[] | []>(values: T): Future<{
+    -readonly [P in keyof T]: PromiseSettledResult<Awaited<T[P]>>;
+  }>
+  static allSettled<T>(values: Iterable<MaybePromise<T>>): Future<PromiseSettledResult<Awaited<T>>[]>
+  static allSettled<T>(values: Iterable<MaybePromise<T>>): Future<PromiseSettledResult<Awaited<T>>[]> {
     return Future.withCancel(Promise.allSettled(values), Future.makeCanceler(values))
   }
 
-  static race<T>(values: Iterable<T | PromiseLike<T>>): Future<Awaited<T>> {
+  static race<T extends readonly unknown[] | []>(values: T): Future<Awaited<T[number]>>
+  static race<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>>
+  static race<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>> {
     return Future.withCancel(Promise.race(values), Future.makeCanceler(values))
   }
 
-  static any<T>(values: Iterable<T | PromiseLike<T>>): Future<Awaited<T>> {
+  static any<T extends readonly unknown[] | []>(values: T): Future<Awaited<T[number]>>
+  static any<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>>
+  static any<T>(values: Iterable<MaybePromise<T>>): Future<Awaited<T>> {
     return Future.withCancel(Promise.any(values), Future.makeCanceler(values))
   }
+
+  // es2024
+  static withResolvers<T>(): FutureWithResolvers<T> {
+    return super.withResolvers() as FutureWithResolvers<T>
+  }
+
+  // exnext
+  static try<T, U extends unknown[]>(callbackFn: (...args: U) => MaybePromise<T>, ...args: U): Future<Awaited<T>> {
+    return super.try(callbackFn, ...args) as Future<Awaited<T>>
+  }
 }
-
-const FutureConstructor: FutureConstructor = Future as any as FutureConstructor
-
-export { FutureConstructor as Future }

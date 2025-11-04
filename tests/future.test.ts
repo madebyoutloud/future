@@ -6,7 +6,7 @@ function wait(ms: number) {
   return new Future((resolve) => setTimeout(resolve, ms))
 }
 
-function createCancellable(value: string) {
+function createCancellable(value: string): Future<string> {
   return new Future((resolve, reject) => {
     const timer = setTimeout(() => resolve(value), 100)
 
