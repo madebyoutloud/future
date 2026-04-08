@@ -87,46 +87,6 @@ export class Future<T> extends Promise<T> {
     }
   }
 
-  map<TResult, U = T extends any[] ? T[number] : never>(
-    callback: (value: U) => MaybePromise<TResult>,
-  ): Future<TResult[]> {
-    return this.then((value) => {
-      if (!Array.isArray(value)) {
-        throw new TypeError('Value is not an array')
-      }
-
-      return Future.all(value.map(callback))
-    })
-  }
-
-  filter<U = T extends any[] ? T[number] : never>(
-    predicate: (value: U) => MaybePromise<boolean>,
-  ): Future<T> {
-    return this.then(async (value) => {
-      if (!Array.isArray(value)) {
-        throw new TypeError('Value is not an array')
-      }
-
-      const values = await this.map(predicate)
-
-      return value.filter((_, i) => values[i]) as T
-    })
-  }
-
-  forEach<U = T extends any[] ? T[number] : never>(
-    callback: (value: U, index: number, array: T) => MaybePromise<unknown>,
-  ): Future<void> {
-    return this.then(async (value) => {
-      if (!Array.isArray(value)) {
-        throw new TypeError('Value is not an array')
-      }
-
-      for (const [i, item] of value.entries()) {
-        await Promise.resolve(callback(item, i, value))
-      }
-    })
-  }
-
   timeout(ms: number): Future<T> {
     let timer: ReturnType<typeof setTimeout> | undefined
     // eslint-disable-next-line @typescript-eslint/no-this-alias
