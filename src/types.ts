@@ -2,7 +2,7 @@ export type Canceler = (reason?: any) => void
 export type MaybePromise<T> = T | PromiseLike<T>
 export type Executor<T> = (
   resolve: (value: MaybePromise<T>) => void,
-  reject: (reason?: any) => void
+  reject: Canceler
 
 ) => Canceler | any
 
