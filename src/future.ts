@@ -120,12 +120,9 @@ export class Future<T> extends Promise<T> {
 
   private static makeCanceler(value: unknown) {
     return function cancel() {
-      if (!Array.isArray(value)) {
-        Future.isCancellable(value) && value.cancel()
-        return
-      }
+      const items = Array.isArray(value) ? value : [value]
 
-      for (const item of value) {
+      for (const item of items) {
         Future.isCancellable(item) && item.cancel()
       }
     }

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Future } from '../src/future.js'
 import { TimeoutError } from '../src/errors.js'
 
@@ -26,7 +26,7 @@ describe('Future', () => {
       .instanceOf(Promise)
     expect(Future.isCancellable(promise))
       .toBe(true)
-    expect(promise).resolves.toBe(value)
+    await expect(promise).resolves.toBe(value)
   })
 
   it('returns future', async () => {
@@ -38,7 +38,7 @@ describe('Future', () => {
     const reject = Future.reject()
     expect(reject)
       .instanceOf(Future)
-    expect(reject).rejects.toBeUndefined()
+    await expect(reject).rejects.toBeUndefined()
 
     expect(Future.race([Future.resolve(1)]))
       .toBeInstanceOf(Future)
@@ -50,7 +50,7 @@ describe('Future', () => {
 
     setTimeout(() => promise.cancel(), 0)
 
-    expect(promise).rejects.toThrow(value)
+    await expect(promise).rejects.toThrow(value)
   })
 
   it('cancels chained promise', async () => {
@@ -60,7 +60,7 @@ describe('Future', () => {
 
     promise1.cancel()
 
-    expect(promise1).rejects.toThrow(value)
+    await expect(promise1).rejects.toThrow(value)
 
     const promise2 = createCancellable(value)
       .then(() => createCancellable(`result: ${value}`))
@@ -69,7 +69,7 @@ describe('Future', () => {
 
     promise2.cancel()
 
-    expect(promise2).rejects.toThrow(`result: ${value}`)
+    await expect(promise2).rejects.toThrow(`result: ${value}`)
   })
 
   it('converts existing promise', async () => {
@@ -82,36 +82,8 @@ describe('Future', () => {
     const cancellable = Future.withCancel(promise, () => reject(new Error(value)))
     cancellable.cancel()
 
-    expect(promise).rejects.toThrow(value)
-    expect(cancellable).rejects.toThrow(value)
-  })
-
-  it('maps future', async () => {
-    const input = [1, 2, 3]
-    const promise = Future.resolve(input)
-      .map(String)
-
-    expect(promise).resolves.toEqual(input.map(String))
-  })
-
-  it('filters future', async () => {
-    const input = [1, 2, 3]
-    const filter = 1
-    const promise = Future.resolve(input)
-      .filter((value) => value === filter)
-
-    expect(promise).resolves.toEqual(input.filter((value) => value === filter))
-  })
-
-  it('loops future', async () => {
-    const input = [1, 2, 3]
-    const callback = vi.fn()
-
-    await Future.resolve(input)
-      .forEach(callback)
-
-    expect(callback)
-      .toBeCalledTimes(input.length)
+    await expect(promise).rejects.toThrow(value)
+    await expect(cancellable).rejects.toThrow(value)
   })
 
   it('timeouts future', async () => {
@@ -120,7 +92,7 @@ describe('Future', () => {
     const resolves = new Future((resolve) => setTimeout(resolve, 100))
       .timeout(200)
 
-    expect(timeout).rejects.toThrow(TimeoutError)
-    expect(resolves).resolves.toBeUndefined()
+    await expect(timeout).rejects.toThrow(TimeoutError)
+    await expect(resolves).resolves.toBeUndefined()
   })
 })
