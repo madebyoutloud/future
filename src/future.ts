@@ -4,7 +4,7 @@ import type { Canceler, Executor, MaybePromise, PromiseWithCancel } from './type
 export interface FutureWithResolvers<T> {
   promise: Future<T>
   resolve: (value: MaybePromise<T>) => void
-  reject: (reason?: any) => void
+  reject: Canceler
 }
 
 export interface Future<T> {
