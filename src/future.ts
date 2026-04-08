@@ -93,7 +93,7 @@ export class Future<T> extends Promise<T> {
     let self: Future<T> = this
 
     if (this.canceler) {
-      timer = setTimeout(this.cancel.bind(this), ms)
+      timer = setTimeout(() => this.cancel(new TimeoutError()), ms)
     } else {
       self = Future.race([
         this,
