@@ -95,4 +95,13 @@ describe('Future', () => {
     await expect(timeout).rejects.toThrow(TimeoutError)
     await expect(resolves).resolves.toBeUndefined()
   })
+
+  it('returns result', async () => {
+    const value = 'test'
+    const success = new Future<string>((resolve) => resolve(value)).result()
+    const error = new Future<string>((_, reject) => reject(new Error(value))).result()
+
+    await expect(success).resolves.toMatchObject([value, null])
+    await expect(error).resolves.toMatchObject([null, new Error(value)])
+  })
 })

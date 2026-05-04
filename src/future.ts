@@ -1,5 +1,5 @@
 import { TimeoutError } from './errors.js'
-import type { Canceler, Executor, MaybePromise, PromiseWithCancel } from './types.js'
+import type { Canceler, Executor, MaybePromise, PromiseWithCancel, Result } from './types.js'
 
 export interface FutureWithResolvers<T> {
   promise: Future<T>
@@ -31,6 +31,18 @@ export class Future<T> extends Promise<T> {
     })
 
     this.canceler = canceler
+  }
+
+  static isCancellable<T>(value: unknown): value is PromiseWithCancel<T> {
+    return (
+      typeof value === 'object' &&
+      typeof (value as { then?: unknown }).then === 'function' &&
+      typeof (value as { cancel?: unknown }).cancel === 'function'
+    )
+  }
+
+  static withCancel<T extends Promise<any>>(value: T, canceler?: Canceler): Future<Awaited<T>> {
+    return new Future(value.then.bind(value), canceler)
   }
 
   then<TResult1 = T, TResult2 = never>(
@@ -106,17 +118,13 @@ export class Future<T> extends Promise<T> {
     return self.finally(() => clearTimeout(timer))
   }
 
+  result(): Future<Result<T>> {
+    return this.then((value) => [value, null], (error) => [null, error])
+  }
+
   // static get [Symbol.species]() {
   //   return Future
   // }
-
-  static isCancellable<T>(value: unknown): value is PromiseWithCancel<T> {
-    return (
-      typeof value === 'object' &&
-      typeof (value as { then?: unknown }).then === 'function' &&
-      typeof (value as { cancel?: unknown }).cancel === 'function'
-    )
-  }
 
   private static makeCanceler(value: unknown) {
     return function cancel() {
@@ -126,10 +134,6 @@ export class Future<T> extends Promise<T> {
         Future.isCancellable(item) && item.cancel()
       }
     }
-  }
-
-  static withCancel<T extends Promise<any>>(value: T, canceler?: Canceler): Future<Awaited<T>> {
-    return new Future(value.then.bind(value), canceler)
   }
 
   // overrides

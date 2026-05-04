@@ -7,3 +7,5 @@ export type Executor<T> = (
 ) => Canceler | any
 
 export type PromiseWithCancel<T> = PromiseLike<T> & { cancel(): void }
+
+export type Result<T> = [T, null] | [null, Error]
